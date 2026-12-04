@@ -3,10 +3,10 @@ id: GF-150
 title: >-
   source-header 적용:
   coralstay-software-factory/components/coding-agent-git-commit-tool
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-10-31T11:08:00Z'
-updated_date: '2026-11-06T12:11:00Z'
+updated_date: '2026-12-04T04:40:00Z'
 labels:
   - source-header
   - rollout
@@ -83,4 +83,6 @@ AC #2 (2026-10-31): README 배지·라이선스 절·기여 조항을 AGPL-3.0-o
 2026-11-06 범위 추가(유저 결정): 헤더 적용 뒤 같은 카드에서 본문 노트 표식(AC #5)까지 한다. 계획 6단계 추가 — 표식 커밋: 디렉터리 단위 서브에이전트가 파일을 읽고 중요한 지점에만 줄 끝 '---- N'과 하단 노트를 달고 기존 주석은 B4로 변환한다(헤더 커밋과 분리). GF-150 브랜치에 push 안 한 커밋 5개가 있어 이 카드와 함께 올라간다. .githooks 호스트 저장소라 설치 방식에 주의한다.
 
 2026-11-06 유저 결정: AC '.githooks 설치(--plugins source-header)'는 후속 draft(source-header DRAFT-7, GF-149 이후)로 분리했다. 이 카드의 AC 번호가 이에 맞춰 당겨졌다(표식 AC 번호 -1).
+
+2026-12-04 유저 결정: To Do 로 되돌림. 작업은 PR #1 로 병합됨. AC 상태: #1 .mailmap ✓(추적됨) · #2 ✓ · #5 ✓(소스 3 · 테스트 23 모두 노트 구역), #3 lint 오류 0 ✗ — .claude/commands/review-full.md F001 6건(주석 4절 적용 카드에서 고친다), #4 hooksPath → .githooks ✗(core.hooksPath 없음, 77c1542 에서 후속으로 분리했다고 했으나 AC 는 남아 있음). In Progress 로 남아 main 커밋을 막고 있었다.
 <!-- SECTION:NOTES:END -->
