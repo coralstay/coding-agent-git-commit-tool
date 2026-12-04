@@ -8,6 +8,14 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 커밋 형식 검사를 저장소마다 손으로 연결하면 빠지거나 클론 경로에 묶였다. 대상 저장소에 커밋되는 .githooks(공용 디스패처 + 플러그인)를 두고 hooksPath 를 그쪽으로 거는
+#   방식으로 바꿨다(decision-32, decision-2 대체, GF-148).
+# [동작] 입력: 대상 저장소 경로 · --plugins 등 옵션 → 처리: gitformat.conf 를 읽어 .githooks/ 디스패처와 플러그인(10-commit-format ·
+#   20-source-header)을 만들고 core.hooksPath=.githooks · commit.template 설정, 옛 설치는 migrate 로 옮김 → 출력: 설치 로그, 실패 시 0 이
+#   아닌 종료 코드
+# [확인] tests/test_install_githooks.py 14개 · test_install_script.py 6개 · test_migrate_githooks.py 9개 ·
+#   test_config_file_unreadable.py 2개(HOME 격리 임시 저장소). 2026-12-04 pytest 152 passed.
+# [한계] 원격 설치 진입점이라 sh 로 남는다(decision-26). 이 저장소 자신의 hooksPath 는 아직 .githooks 로 옮기지 않았다(GF-150 AC #4).
 # coding-agent-git-commit-tool 설치 스크립트(~/githubs/bin에서는 `git-commit-tool`).
 # 대상 저장소에 커밋되는 .githooks/(공용 디스패처 + 플러그인)를 만들고
 # core.hooksPath=.githooks와 commit.template을 설정한다(decision-32, decision-2 대체).
