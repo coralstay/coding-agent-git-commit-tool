@@ -7,6 +7,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 지키는 동작: prepare-commit-msg가 커밋 메시지 형식·길이·Fixes·AI 모델 게이트를 강제하는지 검증하는 테스트. 이 동작이 깨지면 에이전트 커밋의 형식 · 트레일러가
+#   조용히 망가지므로, 훅 · 설치를 바꿀 때 기계로 지키려고 만들었다.
+# [동작] 준비: tests/isolated_repo.py 로 훅이 연결된 임시 git 저장소 → 실행: 실제 git commit(또는 install · migrate)을 subprocess 로 →
+#   단언: 종료 코드 · 커밋 메시지 · 트레일러 · 설정 값
+# [확인] 이 파일 자체 — 테스트 37개. 2026-12-04 pytest 통과(152 passed, GF-152 Notes).
+# [한계] 임시 저장소에서 실제 git 으로 블랙박스 검사한다 — Claude Code 세션 안에서의 실제 커밋 흐름은 덮지 않는다.
 """prepare-commit-msg가 커밋 메시지 형식·길이·Fixes·AI 모델 게이트를 강제하는지 본다.
 
 구 robustness-commit-msg.bats(GF-23)에서 브랜치 Task-Id 강제를 뺀 나머지.

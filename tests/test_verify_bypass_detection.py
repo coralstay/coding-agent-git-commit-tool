@@ -7,6 +7,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 지키는 동작: 폐지된 Verify-Bypassed 트레일러가 다시 나타나지 않음을 고정하는 테스트. 이 동작이 깨지면 에이전트 커밋의 형식 · 트레일러가 조용히 망가지므로, 훅 · 설치를
+#   바꿀 때 기계로 지키려고 만들었다.
+# [동작] 준비: tests/isolated_repo.py 로 훅이 연결된 임시 git 저장소 → 실행: 실제 git commit(또는 install · migrate)을 subprocess 로 →
+#   단언: 종료 코드 · 커밋 메시지 · 트레일러 · 설정 값
+# [확인] 이 파일 자체 — 테스트 3개. 2026-12-04 pytest 통과(152 passed, GF-152 Notes).
+# [한계] 임시 저장소에서 실제 git 으로 블랙박스 검사한다 — Claude Code 세션 안에서의 실제 커밋 흐름은 덮지 않는다.
 """Verify-Bypassed 트레일러가 더 이상 붙지 않는지 본다(GF-128 AC #10, decision-18).
 
 decision-3 시절 post-commit은 검증 마커가 없으면 --no-verify 우회로 보고

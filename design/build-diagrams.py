@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설계 문서 그림을 SVG 로 직접 고치면 원본 diff · 리뷰가 안 되고 테마를 따라가지 못했다. DOT 원본에서 SVG 를 만드는 빌드를 두었다.
+# [동작] 입력: design/diagrams/*.dot → 처리: dot 으로 렌더하고 색을 CSS 변수로 치환 → 출력: 같은 이름의 .svg
+# [확인] 미검증 — 이 저장소에 테스트가 없고, 이 사본을 직접 돌린 기록도 없다(2026-12-04 기준).
+# [한계] Graphviz dot 이 PATH 에 있어야 한다. 다른 저장소의 비슷한 스크립트와 같은 내용인지는 확인하지 않았다.
 """design/diagrams/*.dot (·.mmd) → design/diagrams/<이름>.svg 독립 SVG 렌더.
 
 표기 원칙 — DOT 우선:
