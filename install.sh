@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 커밋 형식 검사를 저장소마다 손으로 연결하면 빠지거나 클론 경로에 묶였다. 대상 저장소에 커밋되는 .githooks(공용 디스패처 + 플러그인)를 두고 hooksPath 를 그쪽으로 거는
 #   방식으로 바꿨다(decision-32, decision-2 대체, GF-148).
@@ -77,22 +77,31 @@ if [ "${1:-}" = "hook" ]; then  # ---- 4
   esac
 fi
 
+readonly CLI_VERSION="1.0.0"
+
 usage() {
-  echo "사용법 (Usage): git-commit-tool [install] [--plugins 이름,...] [target-repo-dir]"
+  echo "사용법 (Usage): git-commit-tool [install] [--plugins 이름,...] [--dry-run] [--format text|json] [--json] [target-repo-dir]"
+  echo "                git-commit-tool status [--format text|json] [--json] [target-repo-dir]"
   echo "                git-commit-tool migrate [--plugins 이름,...] [target-repo-dir]"
   echo "                git-commit-tool hook prepare-commit-msg <훅 인자...>"
   echo "  install  지정한 git 저장소(생략 시 현재 디렉터리)에 .githooks/(디스패처 +"
   echo "           기본 플러그인)를 만들고 core.hooksPath=.githooks, commit.template을 설정"
+  echo "  status   대상 git 저장소의 .githooks 및 core.hooksPath 설치 상태를 읽기 전용으로 점검"
   echo "  migrate  core.hooksPath가 이 도구의 hooks/를 가리키는 옛 설치를 .githooks로 옮김"
   echo "  --plugins 이름,...  설치할 플러그인(commit-format, source-header). 생략하면 둘 다"
+  echo "  --dry-run           파일·설정을 바꾸지 않고 점검 결과만 출력"
+  echo "  --format text|json  출력 형식 지정(기본: text)"
+  echo "  --json              RFC 8259 JSON 파이프 봉투 출력(--format json 단축)"
   echo "  hook     .githooks 플러그인이 부르는 진입점 - 직접 쓸 일은 없습니다"
-  echo "  -h, --help   이 도움말 출력"
+  echo "  -h, --help      이 도움말 출력"
+  echo "  -V, --version   버전 정보 출력"
 }
 
 COMMAND="install"
 case "${1:-}" in
   install) shift ;;
   migrate) COMMAND="migrate"; shift ;;
+  status) COMMAND="status"; shift ;;
 esac
 
 # 템플릿 플러그인 파일 경로(<훅>.d/<NN>-<이름>)에서 이름만 뽑는다: 10-commit-format -> commit-format.
@@ -126,6 +135,8 @@ set_plugins() {
 }
 
 TARGET=""
+DRY_RUN=0
+OUTPUT_FORMAT="text"
 while [ "$#" -gt 0 ]; do
   arg="$1"
   shift
@@ -143,6 +154,31 @@ while [ "$#" -gt 0 ]; do
       usage
       exit 0
       ;;
+    -V|--version)
+      printf '%s\n' "git-commit-tool ${CLI_VERSION}"
+      exit 0
+      ;;
+    --dry-run) DRY_RUN=1 ;;
+    --json) OUTPUT_FORMAT="json" ;;
+    --format)
+      if [ "$#" -eq 0 ]; then
+        echo "install.sh: --format 값이 필요합니다 (text | json)" >&2
+        exit 2
+      fi
+      OUTPUT_FORMAT="$1"
+      shift
+      case "$OUTPUT_FORMAT" in
+        text|json) ;;
+        *) echo "install.sh: 지원하지 않는 --format 값: $OUTPUT_FORMAT" >&2; exit 2 ;;
+      esac
+      ;;
+    --format=*)
+      OUTPUT_FORMAT="${arg#--format=}"
+      case "$OUTPUT_FORMAT" in
+        text|json) ;;
+        *) echo "install.sh: 지원하지 않는 --format 값: $OUTPUT_FORMAT" >&2; exit 2 ;;
+      esac
+      ;;
     --global)  # ---- 5
       echo "install.sh: --global(init.templateDir)은 decision-32에서 없앴습니다." >&2
       echo "  새 저장소마다 git-commit-tool을 한 번 실행하고 .githooks/를 커밋하세요." >&2
@@ -150,7 +186,7 @@ while [ "$#" -gt 0 ]; do
       exit 1
       ;;
     --no-global) ;;
-    -*) echo "install.sh: 알 수 없는 옵션: $arg" >&2; exit 1 ;;
+    -*) echo "install.sh: 알 수 없는 옵션: $arg" >&2; exit 2 ;;
     *) TARGET="$arg" ;;
   esac
 done
@@ -271,6 +307,43 @@ finish_install() {
 
 HOOKS_PATH="$(current_hooks_path)"
 readonly HOOKS_PATH
+
+emit_status_report() {
+  _installed="false"
+  _verdict="WARN"
+  if [ "$HOOKS_PATH" = ".githooks" ] && [ -d "${TARGET}/.githooks" ]; then
+    _installed="true"
+    _verdict="PASS"
+  fi
+  _known_csv="$(known_plugins)"
+  if [ "$OUTPUT_FORMAT" = "json" ]; then
+    python3 -c '
+import json, sys
+target, hooks_path, installed, verdict, plugins_csv, cmd = sys.argv[1:7]
+plugins = [p.strip() for p in plugins_csv.split(",") if p.strip()]
+item = {"path": target, "hooks_path": hooks_path, "installed": installed == "true", "available_plugins": plugins}
+payload = {
+    "schema_version": 1,
+    "tool": "git-commit-tool",
+    "command": cmd,
+    "verdict": verdict,
+    "summary": {"installed": installed == "true", "hooks_path": hooks_path, "plugin_count": len(plugins)},
+    "items": [item],
+}
+print(json.dumps(payload, ensure_ascii=False, indent=2))
+' "$TARGET" "$HOOKS_PATH" "$_installed" "$_verdict" "$_known_csv" "$COMMAND"
+  else
+    echo "git-commit-tool status: ${TARGET}"
+    echo "  core.hooksPath = ${HOOKS_PATH:-(설정 없음)}"
+    echo "  installed      = ${_installed}"
+    echo "  plugins        = ${_known_csv}"
+  fi
+}
+
+if [ "$COMMAND" = "status" ] || [ "$DRY_RUN" -eq 1 ]; then
+  emit_status_report
+  exit 0
+fi
 
 case "$COMMAND" in
   install)
