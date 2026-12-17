@@ -337,21 +337,39 @@ emit_status_report() {
   fi
   _known_csv="$(known_plugins)"
   if [ "$OUTPUT_FORMAT" = "json" ]; then
+    _GCT_TARGET="$TARGET" \
+    _GCT_HOOKS_PATH="$HOOKS_PATH" \
+    _GCT_INSTALLED="$_installed" \
+    _GCT_VERDICT="$_verdict" \
+    _GCT_PLUGINS_CSV="$_known_csv" \
+    _GCT_CMD="$COMMAND" \
     python3 -c '
-import json, sys
-target, hooks_path, installed, verdict, plugins_csv, cmd = sys.argv[1:7]
-plugins = [p.strip() for p in plugins_csv.split(",") if p.strip()]
-item = {"path": target, "hooks_path": hooks_path, "installed": installed == "true", "available_plugins": plugins}
+import json, os, sys
+plugins = [p.strip() for p in os.environ["_GCT_PLUGINS_CSV"].split(",") if p.strip()]
+installed = os.environ["_GCT_INSTALLED"] == "true"
+item = {
+    "path": os.environ["_GCT_TARGET"],
+    "hooks_path": os.environ["_GCT_HOOKS_PATH"],
+    "installed": installed,
+    "available_plugins": plugins,
+}
 payload = {
     "schema_version": 1,
     "tool": "git-commit-tool",
-    "command": cmd,
-    "verdict": verdict,
-    "summary": {"installed": installed == "true", "hooks_path": hooks_path, "plugin_count": len(plugins)},
+    "command": os.environ["_GCT_CMD"],
+    "verdict": os.environ["_GCT_VERDICT"],
+    "summary": {"installed": installed, "hooks_path": os.environ["_GCT_HOOKS_PATH"], "plugin_count": len(plugins)},
     "items": [item],
 }
-print(json.dumps(payload, ensure_ascii=False, indent=2))
-' "$TARGET" "$HOOKS_PATH" "$_installed" "$_verdict" "$_known_csv" "$COMMAND"
+try:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    sys.stdout.flush()
+except BrokenPipeError:
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(devnull, 1)
+    os.close(devnull)
+    sys.exit(141)
+'
   else
     echo "git-commit-tool status: ${TARGET}"
     echo "  core.hooksPath = ${HOOKS_PATH:-(설정 없음)}"
