@@ -80,21 +80,41 @@ fi
 readonly CLI_VERSION="1.0.0"
 
 usage() {
-  echo "사용법 (Usage): git-commit-tool [install] [--plugins 이름,...] [--dry-run] [--format text|json] [--json] [target-repo-dir]"
-  echo "                git-commit-tool status [--format text|json] [--json] [target-repo-dir]"
-  echo "                git-commit-tool migrate [--plugins 이름,...] [target-repo-dir]"
-  echo "                git-commit-tool hook prepare-commit-msg <훅 인자...>"
-  echo "  install  지정한 git 저장소(생략 시 현재 디렉터리)에 .githooks/(디스패처 +"
-  echo "           기본 플러그인)를 만들고 core.hooksPath=.githooks, commit.template을 설정"
-  echo "  status   대상 git 저장소의 .githooks 및 core.hooksPath 설치 상태를 읽기 전용으로 점검"
-  echo "  migrate  core.hooksPath가 이 도구의 hooks/를 가리키는 옛 설치를 .githooks로 옮김"
-  echo "  --plugins 이름,...  설치할 플러그인(commit-format, source-header). 생략하면 둘 다"
-  echo "  --dry-run           파일·설정을 바꾸지 않고 점검 결과만 출력"
-  echo "  --format text|json  출력 형식 지정(기본: text)"
-  echo "  --json              RFC 8259 JSON 파이프 봉투 출력(--format json 단축)"
-  echo "  hook     .githooks 플러그인이 부르는 진입점 - 직접 쓸 일은 없습니다"
-  echo "  -h, --help      이 도움말 출력"
-  echo "  -V, --version   버전 정보 출력"
+  cat <<'EOF'
+git-commit-tool — Git prepare-commit-msg 태스크·에이전트 프로비넌스 트레일러 훅 설치 및 상태 점검기
+
+Usage:
+  git-commit-tool [install] [--plugins 이름,...] [--dry-run] [--format text|json] [--json] [repo-dir]
+  git-commit-tool status [--format text|json] [--json] [repo-dir]
+  git-commit-tool migrate [--plugins 이름,...] [repo-dir]
+  git-commit-tool hook prepare-commit-msg <훅 인자...>
+
+Examples:
+  git-commit-tool status --json .
+  git-commit-tool install --dry-run --json . | jq '.summary'
+
+Commands:
+  install   대상 git 저장소에 .githooks/ 디스패처·플러그인 및 core.hooksPath 설정
+  status    대상 git 저장소의 .githooks 및 core.hooksPath 설치 상태를 읽기 전용 점검
+  migrate   옛 hooks/ 설치를 .githooks/ 구조로 마이그레이션
+  hook      .githooks 플러그인이 호출하는 내부 진입점
+
+Options:
+  -h, --help          이 도움말을 출력하고 종료
+  -V, --version       도구 이름과 버전(SemVer)을 한 줄로 출력
+  --plugins 이름,...  설치할 플러그인 (commit-format, source-header; 생략 시 모두)
+  --dry-run           파일·설정을 바꾸지 않고 점검 결과만 출력
+  --format text|json  출력 형식 지정 (기본값: text)
+  --json              RFC 8259 JSON 파이프 봉투 출력 (--format json 단축)
+
+Exit Codes:
+  0    정상 완료 또는 점검 통과
+  1    대상 저장소 오류 또는 설치·점검 실패
+  2    알 수 없는 옵션 또는 인자 오류
+
+Environment:
+  NO_COLOR   비어 있지 않은 값 설정 시 ANSI 제어문자 출력 금지
+EOF
 }
 
 COMMAND="install"
