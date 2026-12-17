@@ -118,11 +118,7 @@ EOF
 }
 
 COMMAND="install"
-case "${1:-}" in
-  install) shift ;;
-  migrate) COMMAND="migrate"; shift ;;
-  status) COMMAND="status"; shift ;;
-esac
+COMMAND_SET=0
 
 # 템플릿 플러그인 파일 경로(<훅>.d/<NN>-<이름>)에서 이름만 뽑는다: 10-commit-format -> commit-format.
 plugin_name() {
@@ -157,10 +153,31 @@ set_plugins() {
 TARGET=""
 DRY_RUN=0
 OUTPUT_FORMAT="text"
+END_OF_OPTS=0
 while [ "$#" -gt 0 ]; do
   arg="$1"
   shift
+  if [ "$END_OF_OPTS" -eq 1 ]; then
+    if [ -n "$TARGET" ]; then
+      echo "install.sh: 대상 디렉터리는 하나만 지정할 수 있습니다: $arg" >&2
+      exit 2
+    fi
+    TARGET="$arg"
+    continue
+  fi
   case "$arg" in
+    --) END_OF_OPTS=1 ;;
+    install|migrate|status)
+      if [ "$COMMAND_SET" -eq 0 ] && [ -z "$TARGET" ]; then
+        COMMAND="$arg"
+        COMMAND_SET=1
+      elif [ -z "$TARGET" ]; then
+        TARGET="$arg"
+      else
+        echo "install.sh: 알 수 없는 추가 인자: $arg" >&2
+        exit 2
+      fi
+      ;;
     --plugins)
       if [ "$#" -eq 0 ]; then
         echo "install.sh: --plugins에 플러그인 이름이 필요합니다 (지원: $(known_plugins))" >&2
@@ -207,7 +224,13 @@ while [ "$#" -gt 0 ]; do
       ;;
     --no-global) ;;
     -*) echo "install.sh: 알 수 없는 옵션: $arg" >&2; exit 2 ;;
-    *) TARGET="$arg" ;;
+    *)
+      if [ -n "$TARGET" ]; then
+        echo "install.sh: 대상 디렉터리는 하나만 지정할 수 있습니다: $arg" >&2
+        exit 2
+      fi
+      TARGET="$arg"
+      ;;
   esac
 done
 
@@ -234,12 +257,51 @@ if [ -n "$PLUGINS_GIVEN" ]; then
   done
   IFS="$_old_ifs"
 fi
+emit_json_error() {
+  _err_code="$1"
+  _err_msg="$2"
+  _err_target="$3"
+  if [ "$OUTPUT_FORMAT" = "json" ]; then
+    _GCT_CMD="$COMMAND" \
+    _GCT_ERR_CODE="$_err_code" \
+    _GCT_ERR_MSG="$_err_msg" \
+    _GCT_ERR_TARGET="$_err_target" \
+    python3 -c '
+import json, os, sys
+payload = {
+    "schema_version": 1,
+    "tool": "git-commit-tool",
+    "command": os.environ["_GCT_CMD"],
+    "verdict": "FAIL",
+    "summary": {"error": os.environ["_GCT_ERR_MSG"]},
+    "items": [],
+    "error": {
+        "code": os.environ["_GCT_ERR_CODE"],
+        "message": os.environ["_GCT_ERR_MSG"],
+        "target": os.environ["_GCT_ERR_TARGET"] or None,
+        "fix": "유효한 git 저장소 경로를 지정한 뒤 git-commit-tool --help를 확인하세요.",
+    },
+}
+print(json.dumps(payload, ensure_ascii=False, indent=2))
+sys.stdout.flush()
+'
+  fi
+}
+
 TARGET="${TARGET:-$(pwd)}"
+if [ ! -d "$TARGET" ]; then
+  _missing_msg="install.sh: 대상 디렉터리를 찾을 수 없습니다: ${TARGET}"
+  echo "$_missing_msg" >&2
+  emit_json_error "NOT_FOUND" "$_missing_msg" "$TARGET"
+  exit 1
+fi
 TARGET="$(cd "$TARGET" && pwd)"
 readonly TARGET
 
 if ! git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
-  echo "install.sh: ${TARGET}는 git 저장소가 아닙니다." >&2
+  _not_git_msg="install.sh: ${TARGET}는 git 저장소가 아닙니다."
+  echo "$_not_git_msg" >&2
+  emit_json_error "NOT_A_GIT_REPO" "$_not_git_msg" "$TARGET"
   exit 1
 fi
 
