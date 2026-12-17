@@ -70,6 +70,8 @@ _STRIPPED_ENV = (  # ---- 3
     "GIT_PREFIX",
     "GIT_AUTHOR_DATE",
     "GIT_COMMITTER_DATE",
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_PARAMETERS",
 )
 
 _ASDF_PIN = None
@@ -272,7 +274,12 @@ class IsolatedRepoTestCase(unittest.TestCase):
 
     def child_env(self, cwd, overrides):
         """자식 프로세스에 넘길 환경변수. 러너 자신의 os.environ은 바꾸지 않는다."""
-        env = {k: v for k, v in os.environ.items() if k not in _STRIPPED_ENV}
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in _STRIPPED_ENV
+            and not k.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))
+        }
         env.update(asdf_pins())
         env["GIT_CONFIG_SYSTEM"] = os.devnull  # ---- 9
         env["PWD"] = str(cwd)  # ---- 10
