@@ -245,16 +245,19 @@ if [ -n "$PLUGINS_GIVEN" ]; then
   _names="${_names%,}"
   _old_ifs="$IFS"
   IFS=","
+  set -f
   for _name in $_names; do
     case "$_known" in
       *",${_name},"*) ;;
       *)
+        set +f
         IFS="$_old_ifs"
         echo "install.sh: 알 수 없는 플러그인: ${_name:-(빈 이름)} (지원: $(known_plugins))" >&2
         exit 1
         ;;
     esac
   done
+  set +f
   IFS="$_old_ifs"
 fi
 emit_json_error() {
@@ -295,7 +298,7 @@ if [ ! -d "$TARGET" ]; then
   emit_json_error "NOT_FOUND" "$_missing_msg" "$TARGET"
   exit 1
 fi
-TARGET="$(cd "$TARGET" && pwd)"
+TARGET="$(cd -- "$TARGET" && pwd)"
 readonly TARGET
 
 if ! git -C "$TARGET" rev-parse --git-dir >/dev/null 2>&1; then
@@ -321,7 +324,7 @@ current_hooks_path() {
 }
 
 is_tool_hooks_dir() {  # ---- 6
-  _dir="$(cd "$TARGET" && cd -P "$1" 2>/dev/null && pwd)" || return 1
+  _dir="$(cd -- "$TARGET" && cd -P -- "$1" 2>/dev/null && pwd)" || return 1
   [ "$_dir" = "$HOOKS_DIR" ] && return 0
   [ -f "${_dir}/prepare-commit-msg" ] && [ -f "${_dir}/gitformat.conf" ]
 }
