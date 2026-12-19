@@ -87,24 +87,24 @@ Hooks-Commit: c828491
 없앴습니다 — 검증하는 훅을 `--no-verify`로 건너뛸 수 없어 기록할 우회가 없습니다
 (decision-18).
 
-## 🪝 커밋 한 번에 훅이 도는 순서
-
-```mermaid
-flowchart LR
-    Commit["git commit"] --> Msg["commit-msg 훅<br/>제목 형식 · 길이 · 브랜치 태스크 번호 검사"]
-    Msg -->|"통과"| Trailer["git interpret-trailers<br/>AI 도구 · 모델 · 태스크 · 훅 버전 자동 부착"]
-    Msg -->|"위반"| Reject["커밋 즉시 거부 (Fail-Closed)"]
-```
-
-### 저장소 구조
+## 저장소 구조
 
 ```text
 coding-agent-git-commit-tool/
-├── hooks/ · githooks/     # Python 3 표준 라이브러리 전용 commit-msg·prepare-commit-msg 훅
+├── hooks/ · githooks/     # Python 3 표준 라이브러리 전용 prepare-commit-msg 훅 (10-commit-format)
 ├── template/              # 표준 커밋 메시지 템플릿
 ├── install.sh             # core.hooksPath 기반 설치 진입점
 ├── tests/                 # 커밋 규칙·트레일러 부착 단위 테스트
 └── design/ · docs/        # 설계 문서 및 docsync 사실 원장(docs/docsync/)
+```
+
+## 🪝 커밋 한 번에 훅이 도는 순서
+
+```mermaid
+flowchart LR
+    Commit["git commit -m"] --> Hook["prepare-commit-msg 훅 (10-commit-format)<br/>재생·병합 면제 · 에디터 차단 · 메시지 검증"]
+    Hook -->|"통과"| Trailer["git interpret-trailers<br/>AI-Agent · Task-Id · Commit-Hook 자동 부착"]
+    Hook -->|"위반"| Reject["커밋 즉시 거부 (Fail-Closed)"]
 ```
 
 > 공식 문서: [githooks(5)](https://git-scm.com/docs/githooks). git이 제공하는 훅은 28개이고,
